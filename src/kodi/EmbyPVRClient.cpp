@@ -103,7 +103,7 @@ void EmbyPVRClient::LoadConfig(const kodi::addon::IInstanceInfo& instance) {
 #ifdef PVR_EMBY_VERSION
   m_config.clientVersion = EMBY_STRINGIFY(PVR_EMBY_VERSION);
 #else
-  m_config.clientVersion = "21.1.0";
+  m_config.clientVersion = "0.1.0";
 #endif
   m_timeshiftDir =
       std::filesystem::u8path(kodi::addon::GetUserPath("timeshift_" + m_config.deviceId));

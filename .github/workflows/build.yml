@@ -116,9 +116,14 @@ jobs:
       - name: Build and package addon
         shell: bash
         run: |
+          RELEASE_LABEL="0.1.0-beta"
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            RELEASE_LABEL="${GITHUB_REF_NAME#v}"
+          fi
           python repo/scripts/build_addon.py \
             --kodi "${KODI_TARGET}" \
             --platform "${TARGET_PLATFORM}" \
+            --release-label "${RELEASE_LABEL}" \
             --kodi-include "${GITHUB_WORKSPACE}/xbmc/xbmc/addons/kodi-dev-kit/include" \
             --output-dir "${GITHUB_WORKSPACE}/dist"
 
@@ -146,5 +151,22 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          name: Emby PVR Client ${{ github.ref_name }}
+          prerelease: ${{ contains(github.ref_name, '-') }}
           generate_release_notes: true
+          body: |
+            ## Emby PVR Client (`pvr.emby`) ${{ github.ref_name }}
+
+            Choose the `.zip` matching your **Kodi version** (`kodi21-omega` for Kodi 21.x, `kodi22-piers` for Kodi 22.x) and **platform**:
+
+            - **Windows (x64)**: `*-windows-x86_64.zip`
+            - **Android / NVIDIA SHIELD / Fire TV (64-bit)**: `*-android-aarch64.zip`
+            - **Android (32-bit ARM)**: `*-android-armv7.zip`
+            - **Linux / LibreELEC (x64 / ARM64 / ARMv7)**: `*-linux-x86_64.zip`, `*-linux-aarch64.zip`, `*-linux-armv7.zip`
+            - **macOS (Apple Silicon / Intel)**: `*-osx-arm64.zip`, `*-osx-x86_64.zip`
+
+            ### Quick Install
+            1. In Kodi, install via **Add-ons -> Install from zip file** (enable **Unknown sources** if prompted).
+            2. Open **My add-ons -> PVR clients -> Emby PVR Client -> Configure** (or **Add client-specific settings**).
+            3. Enter your **Emby Server URL**, **Username**, and **Password**.
           files: release-assets/*.zip

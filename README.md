@@ -2,6 +2,21 @@
 
 A native C++17 **Kodi 21 (Omega) & Kodi 22 (Piers)** binary PVR client add-on that uses **Emby Server** as its Live TV backend.
 
+## Download & Install (`v0.1.0-beta`)
+
+Prebuilt `.zip` packages are published on the [**Releases page**](https://github.com/w84no1/pvr.emby/releases).
+
+1. Download the `.zip` matching your **Kodi version** (`kodi21-omega` for Kodi 21.x, or `kodi22-piers` for Kodi 22.x) and **device**:
+   - **Windows (x64)**: `*-windows-x86_64.zip`
+   - **Android / NVIDIA SHIELD / Fire TV (64-bit)**: `*-android-aarch64.zip`
+   - **Android (32-bit ARM)**: `*-android-armv7.zip`
+   - **Linux / LibreELEC (x64 / ARM64 / ARMv7)**: `*-linux-x86_64.zip`, `*-linux-aarch64.zip`, `*-linux-armv7.zip`
+   - **macOS (Apple Silicon / Intel)**: `*-osx-arm64.zip`, `*-osx-x86_64.zip`
+2. In Kodi, enable **Unknown sources** if prompted and install via **Add-ons -> Install from zip file**.
+3. Open **My add-ons -> PVR clients -> Emby PVR Client -> Configure** (or **Add client-specific settings**).
+4. Enter your **Server URL** (e.g. `http://192.168.1.50:8096`), **Username**, and **Password**.
+5. Adjust **Timeshift**, **Channels & EPG**, and **Playback** options as needed.
+
 ## Features
 
 - **Authentication**: Emby username & password authentication (`/Users/AuthenticateByName`) with cached `AccessToken`, `X-Emby-Authorization` headers, and automatic single-retry re-login on HTTP `401`.
@@ -14,7 +29,7 @@ A native C++17 **Kodi 21 (Omega) & Kodi 22 (Piers)** binary PVR client add-on th
 
 ## Supported Platforms
 
-Prebuilt `.zip` packages for **Kodi 21 (Omega)** (`21.1.0`) and **Kodi 22 (Piers)** (`22.1.0`) are produced by GitHub Actions CI for:
+Prebuilt `.zip` packages for **Kodi 21 (Omega)** and **Kodi 22 (Piers)** are built by GitHub Actions CI for:
 
 | OS | Architecture | Library | Kodi Platform Tag |
 | --- | --- | --- | --- |
@@ -62,11 +77,3 @@ Available `--kodi` values: `omega`, `piers`
 Available `--platform` values: `linux-x86_64`, `linux-aarch64`, `linux-armv7`, `windows-x86_64`, `android-aarch64`, `android-armv7`, `osx-arm64`, `osx-x86_64`
 
 You can also build via Kodi's standard `cmake/addons` system (CMake auto-detects Kodi 22 Piers from `versions.h`).
-
-## Kodi Installation & Configuration
-
-1. Download the `.zip` matching your Kodi version (`21.x` = Omega, `22.x` = Piers) and platform from GitHub Releases or Actions artifacts.
-2. In Kodi, enable **Unknown sources** if needed and install via **Add-ons -> Install from zip file**.
-3. Open **My add-ons -> PVR clients -> Emby PVR Client -> Configure** (or **Add client-specific settings**).
-4. Enter your **Server URL** (e.g. `http://192.168.1.50:8096`), **Username**, and **Password**.
-5. Enable or tune **Timeshift** (enabled by default, 1024 MB disk ring buffer), **Channels & EPG**, and **Playback** options as needed.

@@ -71,14 +71,13 @@ if(BUILD_KODI_ADDON)
     ${CMAKE_CURRENT_SOURCE_DIR}/lib
   )
 
-  set(EMBY_ADDON_VERSION "21.1.0")
+  set(EMBY_ADDON_VERSION "0.1.0")
   if(EXISTS "${KODI_INCLUDE_DIR}/versions.h")
     file(STRINGS "${KODI_INCLUDE_DIR}/versions.h" _pvr_ver_line
       REGEX "#define ADDON_INSTANCE_VERSION_PVR[ \t]+\"")
     if(_pvr_ver_line MATCHES "\"([0-9]+)\\.")
       if(CMAKE_MATCH_1 GREATER_EQUAL 9)
         add_compile_definitions(KODI_PVR_PIERS)
-        set(EMBY_ADDON_VERSION "22.1.0")
       endif()
     endif()
   endif()

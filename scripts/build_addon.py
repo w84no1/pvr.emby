@@ -46,8 +46,13 @@ KODI_SOURCES = (
 ALL_SOURCES = CORE_SOURCES + KODI_SOURCES
 
 DEFAULT_VERSIONS = {
-    "omega": "21.1.0",
-    "piers": "22.1.0",
+    "omega": "0.1.0",
+    "piers": "0.1.0",
+}
+
+KODI_LABELS = {
+    "omega": "kodi21-omega",
+    "piers": "kodi22-piers",
 }
 
 
@@ -482,6 +487,7 @@ def main() -> int:
     parser.add_argument("--kodi-include", required=True, type=Path)
     parser.add_argument("--output-dir", default=Path("build"), type=Path)
     parser.add_argument("--version", default=None)
+    parser.add_argument("--release-label", default="0.1.0-beta")
     parser.add_argument("--ndk", default=None)
     parser.add_argument("--mingw-bin", default=None)
     parser.add_argument("--cxx", default=None)
@@ -491,6 +497,7 @@ def main() -> int:
     kodi_include = args.kodi_include.resolve()
     output_dir = args.output_dir if args.output_dir.is_absolute() else (repo_root / args.output_dir)
     version = args.version or DEFAULT_VERSIONS[args.kodi]
+    release_label = args.release_label or version
 
     macros = parse_kodi_versions(kodi_include / "kodi" / "versions.h")
     depends_xml = build_addon_depends_xml(macros)
@@ -531,7 +538,8 @@ def main() -> int:
     shutil.copy2(repo_root / "pvr.emby" / "changelog.txt", addon_dir / "changelog.txt")
     shutil.copytree(repo_root / "pvr.emby" / "resources", addon_dir / "resources")
 
-    zip_path = output_dir / f"pvr.emby-{version}-{args.platform}.zip"
+    kodi_label = KODI_LABELS[args.kodi]
+    zip_path = output_dir / f"pvr.emby-{release_label}-{kodi_label}-{args.platform}.zip"
     package_zip(staging_root, zip_path)
 
     shutil.rmtree(staging_root, ignore_errors=True)
