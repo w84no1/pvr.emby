@@ -254,6 +254,7 @@ def compile_addon(
             "-shared",
             "-pthread",
         ]
+        defines.extend(["TARGET_POSIX", "TARGET_LINUX"])
         if arch == "armv7":
             defines.append("_FILE_OFFSET_BITS=64")
 
@@ -282,6 +283,7 @@ def compile_addon(
     if target_platform == "windows-x86_64":
         lib_filename = "pvr.emby.dll"
         out_path = staging_addon_dir / lib_filename
+        defines.extend(["TARGET_WINDOWS", "WIN32", "_WINDOWS", "NOMINMAX", "_CRT_SECURE_NO_WARNINGS"])
 
         if sys.platform == "win32" and not cxx_override:
             cl = shutil.which("cl")
@@ -289,7 +291,6 @@ def compile_addon(
                 raise RuntimeError(
                     "MSVC cl.exe not found in PATH on Windows. Run from a x64 VS Developer prompt."
                 )
-            defines.extend(["NOMINMAX", "_CRT_SECURE_NO_WARNINGS"])
             obj_dir.mkdir(parents=True, exist_ok=True)
             implib = obj_dir / "pvr.emby.lib"
             cl_defines = [f"/D{d}" for d in defines]
@@ -327,7 +328,6 @@ def compile_addon(
                 "llvm-mingw (x86_64-w64-mingw32-clang++) not found for UCRT Windows cross-compile."
             )
 
-        defines.extend(["NOMINMAX", "_CRT_SECURE_NO_WARNINGS"])
         cmd = (
             [
                 cxx,
@@ -361,6 +361,7 @@ def compile_addon(
         abi = target_platform.split("-", 1)[1]
         lib_filename = "libpvr.emby.so"
         out_path = staging_addon_dir / lib_filename
+        defines.extend(["TARGET_POSIX", "TARGET_ANDROID"])
 
         ndk_root = resolve_android_ndk(ndk_arg)
         bin_dir = find_ndk_bin_dir(ndk_root)
@@ -406,6 +407,7 @@ def compile_addon(
         arch = target_platform.split("-", 1)[1]
         lib_filename = "pvr.emby.dylib"
         out_path = staging_addon_dir / lib_filename
+        defines.extend(["TARGET_POSIX", "TARGET_DARWIN", "TARGET_DARWIN_OSX"])
         min_macos = "11.0" if arch == "arm64" else "10.15"
         cxx = cxx_override or "clang++"
 
