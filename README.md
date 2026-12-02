@@ -2,6 +2,12 @@
 
 A native C++17 **Kodi 21 (Omega) & Kodi 22 (Piers)** binary PVR client add-on that uses **Emby Server** as its Live TV backend.
 
+## About This Project
+
+I am a software developer with over 20 years of experience, and this add-on started purely as an experiment to test what can be built with AI. **Antigravity** (Google DeepMind's agentic AI coding assistant) designed, wrote, debugged, and packaged the entire implementation—including the C++17 Emby client core, disk-backed Live TV timeshift ring buffer, Kodi 21/22 adapter layer, cross-platform build scripts, and GitHub Actions CI pipeline.
+
+Because it has been working reliably as my daily driver for Live TV through Kodi (on both Windows and NVIDIA SHIELD Android TV), I decided to make the repository public in case someone else in the community finds it useful.
+
 ## Download & Install (`v0.1.0-beta`)
 
 Prebuilt `.zip` packages are published on the [**Releases page**](https://github.com/w84no1/pvr.emby/releases).
