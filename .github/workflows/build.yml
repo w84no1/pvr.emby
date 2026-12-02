@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-24.04, windows-2022, macos-14 ]
+        os: [ ubuntu-24.04, windows-2022, macos-latest ]
     steps:
       - uses: actions/checkout@v4
 
@@ -29,9 +29,9 @@ jobs:
         run: ctest --test-dir build-tests -C Release --output-on-failure
 
   build-addons:
-    name: Kodi ${{ matrix.kodi }} (${{ matrix.target }})
+    name: Kodi ${{ matrix.kodi.name }} (${{ matrix.platform.target }})
     needs: test-core
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.platform.runner }}
     strategy:
       fail-fast: false
       matrix:
@@ -54,9 +54,9 @@ jobs:
           - target: android-armv7
             runner: ubuntu-24.04
           - target: osx-arm64
-            runner: macos-14
+            runner: macos-latest
           - target: osx-x86_64
-            runner: macos-14
+            runner: macos-latest
     env:
       KODI_TARGET: ${{ matrix.kodi.name }}
       KODI_REF: ${{ matrix.kodi.ref }}
