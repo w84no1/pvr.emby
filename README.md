@@ -6,6 +6,8 @@ A native C++17 **Kodi 21 (Omega) & Kodi 22 (Piers)** binary PVR client add-on th
 
 I am a software developer with over 20 years of experience, and this add-on started purely as an experiment to test what can be built with AI. **Antigravity** (Google DeepMind's agentic AI coding assistant) designed, wrote, debugged, and packaged the entire implementation—including the C++17 Emby client core, disk-backed Live TV timeshift ring buffer, Kodi 21/22 adapter layer, cross-platform build scripts, and GitHub Actions CI pipeline.
 
+From an empty directory to a working Live TV PVR add-on with pause/rewind/fast-forward timeshift and fast channel zapping running on both Windows (Kodi 21) and NVIDIA SHIELD Android TV (Kodi 22), the plugin itself took **~1.5 hours of active development and debugging (~59 minutes of actual AI coding/build time)** over a single ~3-hour evening including live TV testing (not counting the time spent later setting up GitHub and multi-platform CI releases).
+
 Because it has been working reliably as my daily driver for Live TV through Kodi (on both Windows and NVIDIA SHIELD Android TV), I decided to make the repository public in case someone else in the community finds it useful.
 
 ## Download & Install (`v0.1.0-beta`)
