@@ -213,7 +213,7 @@ def compile_addon(
         "ADDON_GLOBAL_VERSION_GENERAL_USED",
         "ADDON_GLOBAL_VERSION_FILESYSTEM_USED",
         "ADDON_INSTANCE_VERSION_PVR_USED",
-        f'PVR_EMBY_VERSION="{version}"',
+        f"PVR_EMBY_VERSION={version}",
     ]
     if is_piers:
         defines.append("KODI_PVR_PIERS")
@@ -292,13 +292,7 @@ def compile_addon(
             defines.extend(["NOMINMAX", "_CRT_SECURE_NO_WARNINGS"])
             obj_dir.mkdir(parents=True, exist_ok=True)
             implib = obj_dir / "pvr.emby.lib"
-            # Pass string define escaped cleanly for MSVC command line
-            cl_defines = []
-            for d in defines:
-                if d.startswith("PVR_EMBY_VERSION="):
-                    cl_defines.append(f'/DPVR_EMBY_VERSION=\\"{version}\\"')
-                else:
-                    cl_defines.append(f"/D{d}")
+            cl_defines = [f"/D{d}" for d in defines]
             cmd = (
                 [
                     cl,

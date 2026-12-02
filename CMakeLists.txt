@@ -82,7 +82,7 @@ if(BUILD_KODI_ADDON)
       endif()
     endif()
   endif()
-  add_compile_definitions(PVR_EMBY_VERSION="${EMBY_ADDON_VERSION}")
+  add_compile_definitions(PVR_EMBY_VERSION=${EMBY_ADDON_VERSION})
 
   if(WIN32 OR MSVC)
     add_compile_definitions(NOMINMAX _CRT_SECURE_NO_WARNINGS)

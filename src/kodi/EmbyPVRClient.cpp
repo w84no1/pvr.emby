@@ -95,10 +95,13 @@ void EmbyPVRClient::LoadConfig(const kodi::addon::IInstanceInfo& instance) {
   const std::string favLabel = kodi::addon::GetLocalizedString(30070, "Favorites");
   m_config.favoritesGroupName = favLabel.empty() ? "Favorites" : favLabel;
 
+#define EMBY_STRINGIFY_IMPL(x) #x
+#define EMBY_STRINGIFY(x) EMBY_STRINGIFY_IMPL(x)
+
   m_config.deviceId = MakeStableDeviceId(instance);
   m_config.deviceName = PlatformDeviceName();
 #ifdef PVR_EMBY_VERSION
-  m_config.clientVersion = PVR_EMBY_VERSION;
+  m_config.clientVersion = EMBY_STRINGIFY(PVR_EMBY_VERSION);
 #else
   m_config.clientVersion = "21.1.0";
 #endif
