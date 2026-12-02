@@ -15,7 +15,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-24.04, windows-2022, macos-latest ]
+        os: [ ubuntu-24.04, windows-2022 ]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure core tests
+        run: cmake -B build-tests -DBUILD_KODI_ADDON=OFF -DBUILD_TESTING=ON
+
+      - name: Build core tests
+        run: cmake --build build-tests --config Release --parallel
+
+      - name: Run core tests
+        run: ctest --test-dir build-tests -C Release --output-on-failure
+
+  test-core-macos:
+    name: Core Unit Tests (macos-15)
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
@@ -54,9 +69,9 @@ jobs:
           - target: android-armv7
             runner: ubuntu-24.04
           - target: osx-arm64
-            runner: macos-latest
+            runner: macos-15
           - target: osx-x86_64
-            runner: macos-latest
+            runner: macos-15
     env:
       KODI_TARGET: ${{ matrix.kodi.name }}
       KODI_REF: ${{ matrix.kodi.ref }}
@@ -117,7 +132,7 @@ jobs:
   release:
     name: Publish GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build-addons
+    needs: [ test-core-macos, build-addons ]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
