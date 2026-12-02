@@ -1,0 +1,135 @@
+name: Build & Test pvr.emby
+
+on:
+  push:
+    branches: [ main, Omega, Piers ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, Omega, Piers ]
+  workflow_dispatch:
+
+jobs:
+  test-core:
+    name: Core Unit Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-24.04, windows-2022, macos-14 ]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure core tests
+        run: cmake -B build-tests -DBUILD_KODI_ADDON=OFF -DBUILD_TESTING=ON
+
+      - name: Build core tests
+        run: cmake --build build-tests --config Release --parallel
+
+      - name: Run core tests
+        run: ctest --test-dir build-tests -C Release --output-on-failure
+
+  build-addons:
+    name: Kodi ${{ matrix.kodi }} (${{ matrix.target }})
+    needs: test-core
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        kodi:
+          - name: omega
+            ref: Omega
+          - name: piers
+            ref: 22.0b1-Piers
+        platform:
+          - target: linux-x86_64
+            runner: ubuntu-24.04
+          - target: linux-aarch64
+            runner: ubuntu-24.04
+          - target: linux-armv7
+            runner: ubuntu-24.04
+          - target: windows-x86_64
+            runner: windows-2022
+          - target: android-aarch64
+            runner: ubuntu-24.04
+          - target: android-armv7
+            runner: ubuntu-24.04
+          - target: osx-arm64
+            runner: macos-14
+          - target: osx-x86_64
+            runner: macos-14
+    env:
+      KODI_TARGET: ${{ matrix.kodi.name }}
+      KODI_REF: ${{ matrix.kodi.ref }}
+      TARGET_PLATFORM: ${{ matrix.platform.target }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Checkout Kodi dev-kit headers (${{ matrix.kodi.ref }})
+        uses: actions/checkout@v4
+        with:
+          repository: xbmc/xbmc
+          ref: ${{ matrix.kodi.ref }}
+          path: xbmc
+          sparse-checkout: |
+            xbmc/addons/kodi-dev-kit/include
+
+      - name: Install Linux ARM64 cross-compiler
+        if: matrix.platform.target == 'linux-aarch64'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-aarch64-linux-gnu binutils-aarch64-linux-gnu
+
+      - name: Install Linux ARMv7 cross-compiler
+        if: matrix.platform.target == 'linux-armv7'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-arm-linux-gnueabihf binutils-arm-linux-gnueabihf
+
+      - name: Setup MSVC x64 developer environment
+        if: matrix.platform.target == 'windows-x86_64'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Build and package addon
+        shell: bash
+        run: |
+          python repo/scripts/build_addon.py \
+            --kodi "${KODI_TARGET}" \
+            --platform "${TARGET_PLATFORM}" \
+            --kodi-include "${GITHUB_WORKSPACE}/xbmc/xbmc/addons/kodi-dev-kit/include" \
+            --output-dir "${GITHUB_WORKSPACE}/dist"
+
+      - name: Upload addon zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pvr.emby-${{ matrix.kodi.name }}-${{ matrix.platform.target }}
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-addons
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download all platform addon zips
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-assets/*.zip

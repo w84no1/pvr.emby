@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon
+  id="pvr.emby"
+  version="21.1.0"
+  name="Emby PVR Client"
+  provider-name="pvr.emby Contributors">
+  <requires>@ADDON_DEPENDS@</requires>
+  <extension
+    point="kodi.pvrclient"
+    library_@PLATFORM@="@LIBRARY_FILENAME@"
+    supports_instance_settings="true"/>
+  <extension point="kodi.addon.metadata">
+    <platform>@PLATFORM@</platform>
+    <license>GPL-2.0-or-later</license>
+    <summary lang="en_GB">Kodi PVR client for Emby Server Live TV</summary>
+    <description lang="en_GB">Connects Kodi PVR to an Emby Server for Live TV channels, channel groups, EPG guide, and managed MPEG-TS live streaming with disk-backed Live TV timeshift (pause, rewind, fast-forward).</description>
+    <news>v21.1.0 / v22.1.0
+- Kodi 21 (Omega) and Kodi 22 (Piers) support across Linux, Windows, Android, and macOS
+- Client-side disk-backed Live TV timeshift with RAM hot-tail cache (Pause, Rewind, Fast-Forward, Seek Bar)
+- Fast non-blocking channel zapping and session-scoped Emby playback reporting
+- Live TV &amp; optional Radio channels, Favorites/tag groups, and chunked EPG guide</news>
+  </extension>
+</addon>

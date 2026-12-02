@@ -1,0 +1,13 @@
+v21.1.0 / v22.1.0
+- Add Kodi 21 (Omega) and Kodi 22 (Piers) compatibility across Linux, Windows, Android, and macOS
+- Optimize channel zapping with non-blocking teardown, async playback start reporting, RAM hot-tail cache, and scaled EPG/channel thumbnails
+- Add client-side disk-backed Live TV timeshift (pause, rewind, fast-forward, seek bar)
+- Scope Live TV teardown to active Emby playback sessions without interrupting shared ATSC streams
+
+v21.0.1
+- Initial Kodi 21 (Omega) release
+- Emby username/password authentication with automatic token refresh
+- Live TV and optional Radio channels with subchannel parsing and channel logos
+- Favorites and Emby channel tag groups
+- Chunked EPG guide retrieval with DVB-EIT genre mapping and episode metadata
+- Managed MPEG-TS live streaming with session heartbeats
