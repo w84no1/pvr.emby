@@ -9,9 +9,17 @@
 namespace emby {
 
 /**
- * Deterministic non-zero 32-bit FNV-1a hash suitable for Kodi UIDs.
+ * Deterministic non-zero 31-bit positive FNV-1a hash suitable for Kodi UIDs.
  */
 uint32_t HashToUid(const std::string& key);
+
+inline uint32_t TimerUidFromEmbyId(const std::string& id) {
+  return id.empty() ? 0u : HashToUid("timer:" + id);
+}
+
+inline uint32_t SeriesTimerUidFromEmbyId(const std::string& id) {
+  return id.empty() ? 0u : HashToUid("series:" + id);
+}
 
 struct ParsedChannelNumber {
   unsigned int major = 0;
@@ -25,21 +33,26 @@ struct ParsedChannelNumber {
 ParsedChannelNumber ParseChannelNumber(const std::string& raw);
 
 /**
- * Thread-safe bidirectional mapping between Emby channel IDs (strings/GUIDs)
- * and Kodi uint32_t channel UIDs, with deterministic hashing and linear-probe
- * collision handling.
+ * Thread-safe bidirectional mapping between Emby IDs (channels and EPG programs)
+ * and Kodi uint32_t UIDs, with deterministic hashing and collision handling.
  */
 class IdMapper {
 public:
   uint32_t GetOrCreateChannelUid(const std::string& embyChannelId);
   std::optional<uint32_t> FindChannelUid(const std::string& embyChannelId) const;
   std::optional<std::string> FindEmbyChannelId(uint32_t uid) const;
+
+  uint32_t RegisterProgramId(const std::string& embyProgramId);
+  std::optional<std::string> FindEmbyProgramId(uint32_t broadcastUid) const;
+
   void Clear();
 
 private:
   mutable std::mutex m_mutex;
   std::unordered_map<std::string, uint32_t> m_embyToUid;
   std::unordered_map<uint32_t, std::string> m_uidToEmby;
+  std::unordered_map<std::string, uint32_t> m_progEmbyToUid;
+  std::unordered_map<uint32_t, std::string> m_progUidToEmby;
 };
 
 } // namespace emby

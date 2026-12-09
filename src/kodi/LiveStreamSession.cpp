@@ -229,6 +229,9 @@ void LiveStreamSession::Close() {
     if (!old->info.itemId.empty() || !old->info.liveStreamId.empty()) {
       m_api.ReportPlaybackStopped(old->info);
     }
+    if ((old->info.isTranscoding || old->info.isHls) && !old->info.playSessionId.empty()) {
+      m_api.StopActiveEncoding(old->info.playSessionId);
+    }
     doneFlag->store(true);
   });
 

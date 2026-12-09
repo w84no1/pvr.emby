@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <addon
   id="pvr.emby"
-  version="0.1.0"
+  version="0.2.0"
   name="Emby PVR Client"
   provider-name="pvr.emby Contributors">
   <requires>@ADDON_DEPENDS@</requires>
@@ -12,13 +12,12 @@
   <extension point="kodi.addon.metadata">
     <platform>@PLATFORM@</platform>
     <license>GPL-2.0-or-later</license>
-    <summary lang="en_GB">Kodi PVR client for Emby Server Live TV</summary>
-    <description lang="en_GB">Connects Kodi PVR to an Emby Server for Live TV channels, channel groups, EPG guide, and managed MPEG-TS live streaming with disk-backed Live TV timeshift (pause, rewind, fast-forward).</description>
-    <news>v0.1.0-beta
-- Initial public beta for Kodi 21 (Omega) and Kodi 22 (Piers)
-- Support for Linux (x86_64/aarch64/armv7), Windows (x64), Android (arm64-v8a/armeabi-v7a), and macOS (Apple Silicon/Intel)
-- Client-side disk-backed Live TV timeshift with RAM hot-tail cache (Pause, Rewind, Fast-Forward, Seek Bar)
-- Fast non-blocking channel zapping and session-scoped Emby playback reporting
-- Live TV &amp; optional Radio channels, Favorites/tag groups, and chunked EPG guide</news>
+    <summary lang="en_GB">Kodi PVR client for Emby Server Live TV &amp; DVR</summary>
+    <description lang="en_GB">Connects Kodi PVR to an Emby Server for Live TV channels, channel groups, EPG guide, DVR recordings (including in-progress playback from the beginning), one-shot and series timers, optional server-side transcoding, and local or server-side Live TV timeshift.</description>
+    <news>v0.2.0-beta
+- Full DVR Recordings support including playing in-progress recordings from the beginning
+- One-shot (EPG &amp; manual) and series recording timers with padding, duplicate filtering, and keep limits
+- Optional Emby server-side transcoding (H.264/HEVC, AAC/AC3/Copy, bitrate &amp; resolution cap)
+- Selectable Live TV pause mode: Local Disk Buffer or Emby Server Buffer (HLS with optional InputStream Adaptive)</news>
   </extension>
 </addon>

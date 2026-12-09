@@ -25,6 +25,7 @@ public:
   std::vector<EmbyChannel> GetChannelGroupMembers(const std::string& groupName, bool radio) const;
 
   std::optional<std::string> FindEmbyChannelId(uint32_t uniqueId) const;
+  IdMapper& GetIdMapper() { return m_idMapper; }
   const IdMapper& GetIdMapper() const { return m_idMapper; }
 
 private:

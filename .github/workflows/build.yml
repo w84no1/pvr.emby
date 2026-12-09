@@ -116,7 +116,7 @@ jobs:
       - name: Build and package addon
         shell: bash
         run: |
-          RELEASE_LABEL="0.1.0-beta"
+          RELEASE_LABEL="0.2.0-beta"
           if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
             RELEASE_LABEL="${GITHUB_REF_NAME#v}"
           fi

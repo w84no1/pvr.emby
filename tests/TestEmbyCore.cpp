@@ -2,6 +2,7 @@
 #include "tests/TestFramework.h"
 
 #include "core/ChannelManager.h"
+#include "core/DvrManager.h"
 #include "core/EmbyApiClient.h"
 #include "core/EmbyAuth.h"
 #include "core/EmbyConfig.h"
@@ -358,6 +359,7 @@ TEST_CASE("EmbyApiClient GetPrograms chunks requests and parses EPG metadata") {
   REQUIRE_EQ(programs[0].genreType, kGenreNewsCurrentAffairs);
   REQUIRE(programs[0].isLive);
   REQUIRE(programs[0].iconUrl.find("/Items/prog-100/Images/Primary?tag=pimg1") != std::string::npos);
+  REQUIRE_EQ(mapper.FindEmbyProgramId(programs[0].uniqueBroadcastId).value_or(""), "prog-100");
 }
 
 TEST_CASE("EmbyApiClient OpenLiveStream, session reporting, and CloseLiveStream") {
@@ -542,6 +544,394 @@ TEST_CASE("TimeshiftBuffer concurrent reader blocks until Write or Close and Cle
   REQUIRE_EQ(finalRead, -1); // Close() unblocks blocked reader with -1
 
   std::filesystem::remove_all(testDir, ec);
+}
+
+TEST_CASE("EmbyApiClient transcoding and server-buffer profiles + StopActiveEncoding") {
+  MockHttpClient http;
+  MemoryLogger log;
+  EmbyConfig cfg = MakeTestConfig();
+  cfg.deviceId = "dev-win-1";
+  cfg.timeshiftMode = TimeshiftMode::ServerBuffer;
+  cfg.transcodingEnabled = true;
+  cfg.transcodeVideoCodec = "hevc";
+  cfg.transcodeAudioCodec = "ac3";
+  cfg.transcodeMaxBitrateMbps = 6;
+  cfg.transcodeMaxHeight = 720;
+
+  EmbyAuth auth(cfg, http, log);
+  EmbyApiClient api(cfg, auth, http, log);
+
+  std::string capturedUrl;
+  std::string capturedBody;
+  bool deletedEncoding = false;
+  http.SetDefaultHandler([&](const HttpRequest& req) -> HttpResponse {
+    if (req.url.find("/Users/AuthenticateByName") != std::string::npos) {
+      return HttpResponse{
+          200,
+          R"({"AccessToken":"tok-tc","ServerId":"srv-1","User":{"Id":"u1","Name":"alice"}})",
+          ""};
+    }
+    if (req.url.find("/Items/ch-9/PlaybackInfo") != std::string::npos) {
+      capturedUrl = req.url;
+      capturedBody = req.body;
+      return HttpResponse{200, R"({
+        "PlaySessionId": "ps-tc-1",
+        "MediaSources": [{
+          "Id": "ms-9",
+          "LiveStreamId": "ls-9",
+          "Container": "ts",
+          "TranscodingUrl": "/Videos/ch-9/master.m3u8?PlaySessionId=ps-tc-1&maxwidth=1280"
+        }]
+      })",
+                          ""};
+    }
+    if (req.method == "DELETE" && req.url.find("/Videos/ActiveEncodings") != std::string::npos) {
+      REQUIRE(req.url.find("DeviceId=dev-win-1") != std::string::npos);
+      REQUIRE(req.url.find("PlaySessionId=ps-tc-1") != std::string::npos);
+      deletedEncoding = true;
+      return HttpResponse{204, "", ""};
+    }
+    return HttpResponse{404, "", "Not Found"};
+  });
+
+  const auto info = api.OpenLiveStream("ch-9", StreamMode::DirectUrlOrHls);
+  REQUIRE(info.has_value());
+  REQUIRE(info->isTranscoding);
+  REQUIRE(info->isHls);
+  REQUIRE_EQ(info->container, "hls");
+  REQUIRE(capturedUrl.find("MaxStreamingBitrate=6000000") != std::string::npos);
+  REQUIRE(info->streamUrl.find("MaxWidth=") == std::string::npos); // already present case-insensitively
+  REQUIRE(info->streamUrl.find("maxwidth=1280") != std::string::npos);
+  REQUIRE(info->streamUrl.find("MaxHeight=720") != std::string::npos);
+  REQUIRE(info->streamUrl.find("VideoBitrate=6000000") != std::string::npos);
+
+  const auto reqJson = nlohmann::json::parse(capturedBody);
+  REQUIRE_EQ(reqJson["EnableDirectPlay"].get<bool>(), false);
+  REQUIRE_EQ(reqJson["EnableDirectStream"].get<bool>(), false);
+  REQUIRE_EQ(reqJson["AllowVideoStreamCopy"].get<bool>(), false);
+  REQUIRE_EQ(reqJson["MaxStreamingBitrate"].get<int64_t>(), 6000000LL);
+  REQUIRE(reqJson["DeviceProfile"]["DirectPlayProfiles"].empty());
+  REQUIRE_EQ(reqJson["DeviceProfile"]["TranscodingProfiles"][0]["Protocol"].get<std::string>(), "hls");
+  REQUIRE_EQ(reqJson["DeviceProfile"]["TranscodingProfiles"][0]["VideoCodec"].get<std::string>(), "hevc");
+  REQUIRE_EQ(reqJson["DeviceProfile"]["TranscodingProfiles"][0]["AudioCodec"].get<std::string>(), "ac3");
+  const auto& conds = reqJson["DeviceProfile"]["CodecProfiles"][0]["Conditions"];
+  REQUIRE_EQ(conds.size(), 2u);
+  REQUIRE_EQ(conds[0]["Property"].get<std::string>(), "Height");
+  REQUIRE_EQ(conds[0]["Value"].get<std::string>(), "720");
+  REQUIRE_EQ(conds[1]["Property"].get<std::string>(), "Width");
+  REQUIRE_EQ(conds[1]["Value"].get<std::string>(), "1280");
+
+  api.StopActiveEncoding(info->playSessionId);
+  REQUIRE(deletedEncoding);
+
+  // Also verify 480p derives MaxWidth=854 and ServerBuffer remux (transcodingEnabled=false) leaves isTranscoding=false
+  EmbyConfig cfg480 = MakeTestConfig();
+  cfg480.transcodingEnabled = true;
+  cfg480.transcodeMaxHeight = 480;
+  cfg480.transcodeMaxBitrateMbps = 4;
+  EmbyAuth auth480(cfg480, http, log);
+  EmbyApiClient api480(cfg480, auth480, http, log);
+  const auto info480 = api480.OpenLiveStream("ch-9", StreamMode::DirectManaged);
+  REQUIRE(info480.has_value());
+  const auto j480 = nlohmann::json::parse(capturedBody);
+  REQUIRE_EQ(j480["DeviceProfile"]["CodecProfiles"][0]["Conditions"][1]["Value"].get<std::string>(),
+             "854");
+
+  EmbyConfig cfgRemux = MakeTestConfig();
+  cfgRemux.timeshiftMode = TimeshiftMode::ServerBuffer;
+  cfgRemux.transcodingEnabled = false;
+  EmbyAuth authRemux(cfgRemux, http, log);
+  EmbyApiClient apiRemux(cfgRemux, authRemux, http, log);
+  const auto infoRemux = apiRemux.OpenLiveStream("ch-9", StreamMode::DirectUrlOrHls);
+  REQUIRE(infoRemux.has_value());
+  REQUIRE(infoRemux->isHls);
+  REQUIRE(!infoRemux->isTranscoding);
+  REQUIRE_EQ(infoRemux->container, "hls");
+  const auto jRemux = nlohmann::json::parse(capturedBody);
+  REQUIRE_EQ(jRemux["DeviceProfile"]["TranscodingProfiles"][0]["VideoCodec"].get<std::string>(),
+             "h264,hevc");
+}
+
+TEST_CASE("EmbyApiClient recordings, in-progress StartTimeTicks=0, and DvrManager timers") {
+  MockHttpClient http;
+  MemoryLogger log;
+  EmbyConfig cfg = MakeTestConfig();
+  EmbyAuth auth(cfg, http, log);
+  EmbyApiClient api(cfg, auth, http, log);
+
+  IdMapper mapper;
+  const uint32_t chUid = mapper.GetOrCreateChannelUid("ch-7");
+
+  bool postedOneShot = false;
+  bool postedSeries = false;
+  bool deletedTimer = false;
+  bool deletedRec = false;
+  std::string recPlaybackBody;
+
+  http.SetDefaultHandler([&](const HttpRequest& req) -> HttpResponse {
+    if (req.url.find("/Users/AuthenticateByName") != std::string::npos) {
+      return HttpResponse{
+          200,
+          R"({"AccessToken":"tok-dvr","ServerId":"srv-1","User":{"Id":"u1","Name":"alice"}})",
+          ""};
+    }
+    if (req.method == "GET" && req.url.find("/LiveTv/Recordings?") != std::string::npos) {
+      return HttpResponse{200, R"({
+        "TotalRecordCount": 2,
+        "Items": [
+          {
+            "Id": "rec-1",
+            "Name": "Pilot",
+            "SeriesName": "Alpha Show",
+            "Overview": "In progress test.",
+            "ChannelId": "ch-7",
+            "ChannelName": "CBS",
+            "ChannelType": "TV",
+            "Status": "InProgress",
+            "StartDate": "2026-12-08T18:00:00Z",
+            "EndDate": "2026-12-08T19:00:00Z",
+            "ParentIndexNumber": 1,
+            "IndexNumber": 1,
+            "IsSeries": true,
+            "MediaSources": [{"Id": "rec-1", "Size": 104857600}],
+            "UserData": {"PlayCount": 0, "PlaybackPositionTicks": 0}
+          },
+          {
+            "Id": "rec-2",
+            "Name": "Evening Movie",
+            "ChannelId": "ch-7",
+            "ChannelName": "CBS",
+            "Status": "Completed",
+            "StartDate": "2026-12-07T20:00:00Z",
+            "RunTimeTicks": 36000000000,
+            "IsMovie": true,
+            "UserData": {"PlayCount": 1, "Played": true, "PlaybackPositionTicks": 1200000000}
+          }
+        ]
+      })",
+                          ""};
+    }
+    if (req.method == "POST" && req.url.find("/Items/rec-1/PlaybackInfo") != std::string::npos) {
+      recPlaybackBody = req.body;
+      REQUIRE(req.url.find("StartTimeTicks=0") != std::string::npos);
+      REQUIRE(req.url.find("AutoOpenLiveStream=true") == std::string::npos);
+      return HttpResponse{200, R"({
+        "PlaySessionId": "ps-rec-1",
+        "MediaSources": [{
+          "Id": "rec-1",
+          "Size": 209715200,
+          "Container": "ts",
+          "DirectStreamUrl": "/Videos/rec-1/stream.ts?Static=true&MediaSourceId=rec-1"
+        }]
+      })",
+                          ""};
+    }
+    if (req.method == "GET" && req.url.find("/LiveTv/Timers/Defaults") != std::string::npos) {
+      return HttpResponse{200, R"({"PrePaddingSeconds": 60, "PostPaddingSeconds": 120})", ""};
+    }
+    if (req.method == "POST" && req.url.find("/LiveTv/Timers") != std::string::npos) {
+      const auto j = nlohmann::json::parse(req.body);
+      REQUIRE_EQ(j["ChannelId"].get<std::string>(), "ch-7");
+      REQUIRE_EQ(j["ProgramId"].get<std::string>(), "prog-55");
+      REQUIRE_EQ(j["PrePaddingSeconds"].get<int>(), 180);
+      postedOneShot = true;
+      return HttpResponse{204, "", ""};
+    }
+    if (req.method == "POST" && req.url.find("/LiveTv/SeriesTimers") != std::string::npos) {
+      const auto j = nlohmann::json::parse(req.body);
+      REQUIRE_EQ(j["Name"].get<std::string>(), "Nightly Show");
+      REQUIRE_EQ(j["RecordNewOnly"].get<bool>(), true);
+      REQUIRE_EQ(j["KeepUpTo"].get<int>(), 5);
+      REQUIRE_EQ(j["Days"].size(), 2u);
+      REQUIRE_EQ(j["Days"][0].get<std::string>(), "Monday");
+      REQUIRE_EQ(j["Days"][1].get<std::string>(), "Friday");
+      postedSeries = true;
+      return HttpResponse{204, "", ""};
+    }
+    if (req.method == "GET" && req.url.find("/LiveTv/Timers") != std::string::npos) {
+      return HttpResponse{200, R"({
+        "Items": [{
+          "Id": "tm-1",
+          "SeriesTimerId": "st-1",
+          "ChannelId": "ch-7",
+          "ProgramId": "prog-55",
+          "Name": "Pilot",
+          "StartDate": "2026-12-08T18:00:00Z",
+          "EndDate": "2026-12-08T19:00:00Z",
+          "Status": "InProgress",
+          "PrePaddingSeconds": 180,
+          "PostPaddingSeconds": 300
+        }]
+      })",
+                          ""};
+    }
+    if (req.method == "GET" && req.url.find("/LiveTv/SeriesTimers") != std::string::npos) {
+      return HttpResponse{200, R"({
+        "Items": [{
+          "Id": "st-1",
+          "ChannelId": "ch-7",
+          "Name": "Nightly Show",
+          "RecordAnyChannel": false,
+          "RecordAnyTime": true,
+          "RecordNewOnly": true,
+          "Days": ["Monday", "Wednesday"],
+          "KeepUpTo": 5,
+          "PrePaddingSeconds": 120,
+          "PostPaddingSeconds": 180
+        }]
+      })",
+                          ""};
+    }
+    if (req.method == "DELETE" && req.url.find("/LiveTv/Timers/tm-1") != std::string::npos) {
+      deletedTimer = true;
+      return HttpResponse{204, "", ""};
+    }
+    if (req.method == "DELETE" && req.url.find("/LiveTv/Recordings/rec-2") != std::string::npos) {
+      deletedRec = true;
+      return HttpResponse{204, "", ""};
+    }
+    return HttpResponse{404, "", "Not Found"};
+  });
+
+  DvrManager dvr;
+  dvr.RefreshAll(api, mapper);
+  REQUIRE_EQ(dvr.GetRecordingCount(), 2);
+  REQUIRE_EQ(dvr.GetTotalTimerCount(), 2);
+
+  const auto recs = dvr.GetRecordings();
+  REQUIRE_EQ(recs[0].embyId, "rec-1");
+  REQUIRE_EQ(recs[0].seriesName, "Alpha Show");
+  REQUIRE(recs[0].isInProgress);
+  REQUIRE_EQ(recs[0].channelUniqueId, static_cast<int>(chUid));
+  REQUIRE_EQ(recs[0].sizeInBytes, 104857600LL);
+  REQUIRE_EQ(recs[1].lastPlayedPositionSec, 120);
+  REQUIRE_EQ(recs[1].playCount, 1);
+
+  const auto pb = api.OpenRecordingPlayback("rec-1", true, false);
+  REQUIRE(pb.has_value());
+  REQUIRE(pb->isInProgressRecording);
+  REQUIRE_EQ(pb->fileSizeBytes, 209715200LL);
+  REQUIRE(!recPlaybackBody.empty());
+  const auto pbReqJson = nlohmann::json::parse(recPlaybackBody);
+  REQUIRE_EQ(pbReqJson["StartTimeTicks"].get<int64_t>(), 0LL);
+  REQUIRE_EQ(pbReqJson["AutoOpenLiveStream"].get<bool>(), false);
+
+  EmbyTimer oneShot;
+  oneShot.channelEmbyId = "ch-7";
+  oneShot.programEmbyId = "prog-55";
+  oneShot.title = "Pilot";
+  oneShot.startTime = *ParseIso8601Utc("2026-12-08T18:00:00Z");
+  oneShot.endTime = *ParseIso8601Utc("2026-12-08T19:00:00Z");
+  oneShot.prePaddingSec = 180;
+  REQUIRE(api.AddOneShotTimer(oneShot));
+  REQUIRE(postedOneShot);
+
+  EmbySeriesTimer rule;
+  rule.title = "Nightly Show";
+  rule.channelEmbyId = "ch-7";
+  rule.recordNewOnly = true;
+  rule.keepUpTo = 5;
+  rule.weekdaysMask = (1u << 0) | (1u << 4); // Monday, Friday
+  REQUIRE(api.AddSeriesTimer(rule));
+  REQUIRE(postedSeries);
+
+  const auto fetchedTimers = dvr.GetTimers();
+  REQUIRE_EQ(fetchedTimers.size(), 1u);
+  REQUIRE_EQ(fetchedTimers[0].parentClientIndex, SeriesTimerUidFromEmbyId("st-1"));
+  REQUIRE(fetchedTimers[0].status == EmbyTimerStatus::InProgress);
+
+  const auto fetchedSeries = dvr.GetSeriesTimers();
+  REQUIRE_EQ(fetchedSeries.size(), 1u);
+  REQUIRE_EQ(fetchedSeries[0].weekdaysMask, (1u << 0) | (1u << 2));
+
+  REQUIRE(api.DeleteOneShotTimer("tm-1"));
+  REQUIRE(deletedTimer);
+  REQUIRE(api.DeleteRecording("rec-2"));
+  REQUIRE(deletedRec);
+}
+
+TEST_CASE("EmbyApiClient discovers Recordings library folder on Emby 4.10 fallback") {
+  MockHttpClient http;
+  MemoryLogger log;
+  EmbyConfig cfg = MakeTestConfig();
+  EmbyAuth auth(cfg, http, log);
+  EmbyApiClient api(cfg, auth, http, log);
+  IdMapper mapper;
+
+  bool deletedViaItems = false;
+  http.SetDefaultHandler([&](const HttpRequest& req) -> HttpResponse {
+    if (req.url.find("/Users/AuthenticateByName") != std::string::npos) {
+      return HttpResponse{
+          200,
+          R"({"AccessToken":"tok-410","ServerId":"srv-1","User":{"Id":"u1","Name":"alice"}})",
+          ""};
+    }
+    if (req.method == "GET" && req.url.find("/LiveTv/Recordings?") != std::string::npos) {
+      return HttpResponse{200, R"({"TotalRecordCount":0,"Items":[]})", ""};
+    }
+    if (req.method == "GET" && req.url.find("/LiveTv/Recordings/Folders") != std::string::npos) {
+      return HttpResponse{200, R"({"TotalRecordCount":0,"Items":[]})", ""};
+    }
+    if (req.method == "GET" && req.url.find("/Library/VirtualFolders") != std::string::npos) {
+      return HttpResponse{
+          200,
+          R"([{"Name":"Movies","ItemId":"9","Locations":["/video/movies"]},{"Name":"Recordings","ItemId":"6358467","Locations":["/config/data/livetv/recordings"]}])",
+          ""};
+    }
+    if (req.method == "GET" && req.url.find("/Users/u1/Views") != std::string::npos) {
+      return HttpResponse{
+          200,
+          R"({"Items":[{"Id":"6358467","Name":"Recordings","Type":"CollectionFolder"}]})",
+          ""};
+    }
+    if (req.method == "GET" &&
+        req.url.find("/Users/u1/Items?ParentId=6358467") != std::string::npos) {
+      return HttpResponse{200, R"({
+        "TotalRecordCount": 1,
+        "Items": [{
+          "Id": "10036889",
+          "Name": "Holiday Special",
+          "Type": "Movie",
+          "MediaType": "Video",
+          "DateCreated": "2024-12-25T03:15:30Z",
+          "RunTimeTicks": 80996472220,
+          "MediaSources": [{"Id": "10036889", "Size": 4601413632}]
+        }]
+      })",
+                          ""};
+    }
+    if (req.method == "GET" && req.url.find("/Users/u1/Items/10036889") != std::string::npos) {
+      return HttpResponse{200, R"({
+        "Id": "10036889",
+        "Name": "Holiday Special",
+        "MediaSources": [{"Id": "10036889", "Size": 4601413632}]
+      })",
+                          ""};
+    }
+    if (req.method == "DELETE" && req.url.find("/LiveTv/Recordings/10036889") != std::string::npos) {
+      return HttpResponse{404, "", "Not Found"};
+    }
+    if (req.method == "DELETE" && req.url.find("/Items/10036889") != std::string::npos) {
+      deletedViaItems = true;
+      return HttpResponse{204, "", ""};
+    }
+    return HttpResponse{404, "", "Not Found"};
+  });
+
+  std::vector<EmbyRecording> recs;
+  REQUIRE(api.GetRecordings(mapper, recs));
+  REQUIRE_EQ(recs.size(), 1u);
+  REQUIRE_EQ(recs[0].embyId, "10036889");
+  REQUIRE_EQ(recs[0].title, "Holiday Special");
+  REQUIRE_EQ(recs[0].sizeInBytes, 4601413632LL);
+  REQUIRE_EQ(recs[0].durationSec, 8099);
+
+  const auto single = api.GetRecording("10036889", mapper);
+  REQUIRE(single.has_value());
+  REQUIRE_EQ(single->sizeInBytes, 4601413632LL);
+
+  REQUIRE(api.DeleteRecording("10036889"));
+  REQUIRE(deletedViaItems);
 }
 
 int main() {

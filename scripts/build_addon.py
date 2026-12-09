@@ -27,6 +27,7 @@ PLATFORMS = (
 
 CORE_SOURCES = (
     "src/core/ChannelManager.cpp",
+    "src/core/DvrManager.cpp",
     "src/core/EmbyApiClient.cpp",
     "src/core/EmbyAuth.cpp",
     "src/core/GenreMapper.cpp",
@@ -41,13 +42,14 @@ KODI_SOURCES = (
     "src/kodi/KodiHttpClient.cpp",
     "src/kodi/KodiLogger.cpp",
     "src/kodi/LiveStreamSession.cpp",
+    "src/kodi/RecordedStreamSession.cpp",
 )
 
 ALL_SOURCES = CORE_SOURCES + KODI_SOURCES
 
 DEFAULT_VERSIONS = {
-    "omega": "0.1.0",
-    "piers": "0.1.0",
+    "omega": "0.2.0",
+    "piers": "0.2.0",
 }
 
 KODI_LABELS = {
@@ -487,7 +489,7 @@ def main() -> int:
     parser.add_argument("--kodi-include", required=True, type=Path)
     parser.add_argument("--output-dir", default=Path("build"), type=Path)
     parser.add_argument("--version", default=None)
-    parser.add_argument("--release-label", default="0.1.0-beta")
+    parser.add_argument("--release-label", default="0.2.0-beta")
     parser.add_argument("--ndk", default=None)
     parser.add_argument("--mingw-bin", default=None)
     parser.add_argument("--cxx", default=None)

@@ -1,12 +1,14 @@
 #pragma once
 
 #include "core/ChannelManager.h"
+#include "core/DvrManager.h"
 #include "core/EmbyApiClient.h"
 #include "core/EmbyAuth.h"
 #include "core/EmbyConfig.h"
 #include "kodi/KodiHttpClient.h"
 #include "kodi/KodiLogger.h"
 #include "kodi/LiveStreamSession.h"
+#include "kodi/RecordedStreamSession.h"
 
 #include <atomic>
 #include <condition_variable>
@@ -47,6 +49,40 @@ public:
                              time_t end,
                              kodi::addon::PVREPGTagsResultSet& results) override;
 
+  PVR_ERROR GetRecordingsAmount(bool deleted, int& amount) override;
+  PVR_ERROR GetRecordings(bool deleted, kodi::addon::PVRRecordingsResultSet& results) override;
+  PVR_ERROR DeleteRecording(const kodi::addon::PVRRecording& recording) override;
+  PVR_ERROR GetRecordingSize(const kodi::addon::PVRRecording& recording, int64_t& size) override;
+  PVR_ERROR SetRecordingPlayCount(const kodi::addon::PVRRecording& recording, int count) override;
+  PVR_ERROR SetRecordingLastPlayedPosition(const kodi::addon::PVRRecording& recording,
+                                           int lastplayedposition) override;
+  PVR_ERROR GetRecordingLastPlayedPosition(const kodi::addon::PVRRecording& recording,
+                                           int& position) override;
+  PVR_ERROR GetRecordingStreamProperties(
+      const kodi::addon::PVRRecording& recording,
+      std::vector<kodi::addon::PVRStreamProperty>& properties) override;
+
+#ifdef KODI_PVR_PIERS
+  bool OpenRecordedStream(const kodi::addon::PVRRecording& recording, int64_t& streamId) override;
+  void CloseRecordedStream(int64_t streamId) override;
+  int ReadRecordedStream(int64_t streamId, unsigned char* buffer, unsigned int size) override;
+  int64_t SeekRecordedStream(int64_t streamId, int64_t position, int whence) override;
+  int64_t LengthRecordedStream(int64_t streamId) override;
+#else
+  bool OpenRecordedStream(const kodi::addon::PVRRecording& recording) override;
+  void CloseRecordedStream() override;
+  int ReadRecordedStream(unsigned char* buffer, unsigned int size) override;
+  int64_t SeekRecordedStream(int64_t position, int whence) override;
+  int64_t LengthRecordedStream() override;
+#endif
+
+  PVR_ERROR GetTimerTypes(std::vector<kodi::addon::PVRTimerType>& types) override;
+  PVR_ERROR GetTimersAmount(int& amount) override;
+  PVR_ERROR GetTimers(kodi::addon::PVRTimersResultSet& results) override;
+  PVR_ERROR AddTimer(const kodi::addon::PVRTimer& timer) override;
+  PVR_ERROR DeleteTimer(const kodi::addon::PVRTimer& timer, bool forceDelete) override;
+  PVR_ERROR UpdateTimer(const kodi::addon::PVRTimer& timer) override;
+
   bool OpenLiveStream(const kodi::addon::PVRChannel& channel) override;
   void CloseLiveStream() override;
   int ReadLiveStream(unsigned char* buffer, unsigned int size) override;
@@ -74,6 +110,12 @@ private:
   void LoadConfig(const kodi::addon::IInstanceInfo& instance);
   void ConnectionLoop();
   void ClosePendingUrlLiveStream();
+  void ClosePendingUrlRecordingStream();
+  bool IsInputStreamAdaptiveReady(std::string* outVersion = nullptr) const;
+  void PopulateStreamProperties(const EmbyPlaybackInfo& info,
+                                bool isRealtime,
+                                bool playFromBeginning,
+                                std::vector<kodi::addon::PVRStreamProperty>& properties);
 
   EmbyConfig m_config;
   std::filesystem::path m_timeshiftDir;
@@ -82,13 +124,20 @@ private:
   std::unique_ptr<EmbyAuth> m_auth;
   std::unique_ptr<EmbyApiClient> m_api;
   ChannelManager m_channels;
+  DvrManager m_dvr;
   std::unique_ptr<LiveStreamSession> m_liveSession;
+  std::unique_ptr<RecordedStreamSession> m_recordedSession;
 
   mutable std::mutex m_serverInfoMutex;
   EmbyServerInfo m_serverInfo;
 
   std::mutex m_urlStreamMutex;
   std::optional<EmbyPlaybackInfo> m_activeUrlStream;
+  std::optional<EmbyPlaybackInfo> m_activeUrlRecording;
+
+  std::atomic<int64_t> m_nextRecordedStreamId{1};
+  std::atomic<int64_t> m_activeRecordedStreamId{0};
+  std::atomic<bool> m_notifiedMissingIsa{false};
 
   std::mutex m_connMutex;
   std::condition_variable m_connCv;

@@ -1,6 +1,6 @@
 # pvr.emby
 
-A native C++17 **Kodi 21 (Omega) & Kodi 22 (Piers)** binary PVR client add-on that uses **Emby Server** as its Live TV backend.
+A native C++17 **Kodi 21 (Omega) & Kodi 22 (Piers)** binary PVR client add-on that uses **Emby Server** as its Live TV and DVR backend.
 
 ## About This Project
 
@@ -10,7 +10,7 @@ From an empty directory to a working Live TV PVR add-on with pause/rewind/fast-f
 
 Because it has been working reliably as my daily driver for Live TV through Kodi (on both Windows and NVIDIA SHIELD Android TV), I decided to make the repository public in case someone else in the community finds it useful.
 
-## Download & Install (`v0.1.0-beta`)
+## Download & Install (`v0.2.0-beta`)
 
 Prebuilt `.zip` packages are published on the [**Releases page**](https://github.com/w84no1/pvr.emby/releases).
 
@@ -23,15 +23,22 @@ Prebuilt `.zip` packages are published on the [**Releases page**](https://github
 2. In Kodi, enable **Unknown sources** if prompted and install via **Add-ons -> Install from zip file**.
 3. Open **My add-ons -> PVR clients -> Emby PVR Client -> Configure** (or **Add client-specific settings**).
 4. Enter your **Server URL** (e.g. `http://192.168.1.50:8096`), **Username**, and **Password**.
-5. Adjust **Timeshift**, **Channels & EPG**, and **Playback** options as needed.
+5. Adjust **Timeshift**, **Transcoding**, **Channels & EPG**, **DVR**, and **Playback** options as needed.
+
+> **Note:** **InputStream Adaptive** (`inputstream.adaptive`, available in Kodi's official add-on repository) is recommended when using **Emby Server Buffer** Live TV timeshift or HLS recording seeking; `pvr.emby` detects it automatically at runtime and falls back to Kodi's built-in player if it is not installed.
 
 ## Features
 
+- **DVR Recordings & In-Progress Playback**: Browse, play, and delete Emby recordings (including Emby 4.8–4.10 Recordings library folder discovery fallback), sync watched state and resume positions, and start **in-progress recordings from the beginning** with full pause, rewind, and fast-forward support.
+- **One-Shot & Series Recording Timers**: Create, edit, and cancel one-time (EPG & manual) and repeating series recording rules with pre/post padding margins, weekday filters, new-only duplicate filtering, keep-up-to limits, and periodic background DVR sync.
+- **Selectable Live TV Pause / Timeshift**:
+  - **Local Disk Buffer** (default): Client-side segmented disk ring buffer backed by a 2 MB RAM hot-tail cache and lazy disk flush for responsive pause/rewind/fast-forward on raw MPEG-TS (including native ATSC MPEG-2 direct play with zero server transcoding).
+  - **Emby Server Buffer (HLS)**: Server-side HLS DVR buffer with automatic `inputstream.adaptive` detection, zero-CPU stream copy for H.264/HEVC channels, and automatic H.264 conversion for ATSC MPEG-2 channels.
+- **Optional Emby Server-Side Transcoding**: Configurable video codec (`H.264` / `HEVC`), audio codec (`AAC` / `AC3` / `Copy`), bitrate cap, and resolution cap (`MaxHeight` + derived `MaxWidth`), with automatic `DELETE /Videos/ActiveEncodings` cleanup on stop.
 - **Authentication**: Emby username & password authentication (`/Users/AuthenticateByName`) with cached `AccessToken`, `X-Emby-Authorization` headers, and automatic single-retry re-login on HTTP `401`.
 - **Live TV & Optional Radio Channels**: Paginated channel retrieval (`/LiveTv/Channels`) with ATSC subchannel parsing (e.g. `7.1`), channel logos, and stable 31-bit UID mapping.
 - **Channel Groups**: Automatic `"Favorites"` group and Emby channel tag groups.
 - **EPG Guide**: Batched program guide retrieval (`GET /LiveTv/Programs`) with boundary-safe date windows, season/episode metadata, scaled artwork URLs, and DVB-EIT genre mapping.
-- **Live TV Timeshift (Pause, Rewind, Fast-Forward)**: Client-side segmented disk ring buffer backed by a 2 MB RAM hot-tail cache and lazy disk flush for smooth live edge playback and responsive seeking.
 - **Fast Channel Zapping & Safe Teardown**: Non-blocking asynchronous cleanup and playback reporting (`/Sessions/Playing/Stopped`) without closing shared Emby ATSC live streams. Also includes a `Direct URL / HLS` fallback mode.
 - **Zero External Native Dependencies**: Uses Kodi's `kodi::vfs::CFile` for HTTP/TLS and vendored header-only `nlohmann/json.hpp`.
 
@@ -53,7 +60,7 @@ CMakeLists.txt                   Dual-mode CMake (Kodi 21/22 addon + core unit t
 scripts/build_addon.py           Cross-platform builder & .zip packager for Omega/Piers
 lib/nlohmann/json.hpp            Vendored single-header JSON library (MIT)
 pvr.emby/                        Kodi addon manifest, settings, localization, changelog
-src/core/                        Pure C++17 Emby client & timeshift core (zero Kodi headers)
+src/core/                        Pure C++17 Emby client, DVR & timeshift core (zero Kodi headers)
 src/kodi/                        Kodi CInstancePVRClient adapter layer
 tests/                           Standalone C++17 unit tests & MockHttpClient
 .github/workflows/build.yml      CI for unit tests and all-platform Kodi 21/22 packages

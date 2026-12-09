@@ -103,6 +103,44 @@ void IdMapper::Clear() {
   std::lock_guard<std::mutex> lock(m_mutex);
   m_embyToUid.clear();
   m_uidToEmby.clear();
+  m_progEmbyToUid.clear();
+  m_progUidToEmby.clear();
+}
+
+uint32_t IdMapper::RegisterProgramId(const std::string& embyProgramId) {
+  if (embyProgramId.empty()) {
+    return 0;
+  }
+  std::lock_guard<std::mutex> lock(m_mutex);
+  auto existing = m_progEmbyToUid.find(embyProgramId);
+  if (existing != m_progEmbyToUid.end()) {
+    return existing->second;
+  }
+
+  uint32_t candidate = HashToUid(embyProgramId);
+  while (true) {
+    if (candidate == 0u || candidate > 0x7FFFFFFFu) {
+      candidate = 1u;
+    }
+    auto rev = m_progUidToEmby.find(candidate);
+    if (rev == m_progUidToEmby.end()) {
+      break;
+    }
+    ++candidate;
+  }
+
+  m_progEmbyToUid.emplace(embyProgramId, candidate);
+  m_progUidToEmby.emplace(candidate, embyProgramId);
+  return candidate;
+}
+
+std::optional<std::string> IdMapper::FindEmbyProgramId(uint32_t broadcastUid) const {
+  std::lock_guard<std::mutex> lock(m_mutex);
+  auto it = m_progUidToEmby.find(broadcastUid);
+  if (it == m_progUidToEmby.end()) {
+    return std::nullopt;
+  }
+  return it->second;
 }
 
 } // namespace emby

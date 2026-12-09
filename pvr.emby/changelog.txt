@@ -1,7 +1,13 @@
+v0.2.0-beta
+- Add full Emby DVR Recordings support (listing, folders, delete, watched status, resume position, file size)
+- Play in-progress recordings from the beginning with live growing-file tailing
+- Add one-shot (EPG & manual) and series recording timers (weekday filters, new-only, margins, keep-up-to)
+- Add optional Emby server-side transcoding for Live TV and recordings (codec, bitrate, resolution cap)
+- Add selectable Live TV pause mode: Local Disk Buffer vs Emby Server Buffer (HLS + InputStream Adaptive auto-detection)
+
 v0.1.0-beta
 - Initial public beta release for Kodi 21 (Omega) and Kodi 22 (Piers)
 - Multi-platform builds: Linux (x86_64, aarch64, armv7), Windows (x64), Android (arm64-v8a, armeabi-v7a), and macOS (arm64, x86_64)
 - Client-side disk-backed Live TV timeshift with 2 MB RAM hot-tail cache (pause, rewind, fast-forward, seek bar)
 - Fast non-blocking channel zapping, async playback reporting, and scaled EPG/channel thumbnails
 - Session-scoped Live TV teardown without interrupting shared Emby ATSC streams
-- Emby username/password auth, paginated TV/Radio channels, Favorites/tag groups, and chunked EPG guide

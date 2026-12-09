@@ -132,11 +132,11 @@ msgid "Playback"
 msgstr ""
 
 msgctxt "#30051"
-msgid "Live TV streaming mode settings"
+msgid "Live TV streaming, timeshift buffer, and transcoding settings"
 msgstr ""
 
 msgctxt "#30052"
-msgid "Stream Delivery"
+msgid "Stream Delivery & Timeshift"
 msgstr ""
 
 msgctxt "#30053"
@@ -144,7 +144,7 @@ msgid "Live TV stream mode"
 msgstr ""
 
 msgctxt "#30054"
-msgid "Managed Direct Stream guarantees immediate tuner cleanup on stop; Direct URL / HLS hands the stream URL directly to Kodi."
+msgid "Managed Direct Stream supports local timeshift and clean session tracking; Direct URL / HLS hands the stream URL directly to Kodi."
 msgstr ""
 
 msgctxt "#30055"
@@ -156,19 +156,39 @@ msgid "Direct URL / HLS"
 msgstr ""
 
 msgctxt "#30057"
-msgid "Enable Live TV timeshift (pause / rewind / fast-forward)"
+msgid "Live TV pause / timeshift mode"
 msgstr ""
 
 msgctxt "#30058"
-msgid "Buffer live streams locally on disk so you can pause, rewind, and fast-forward Live TV"
+msgid "Choose whether pause/rewind buffers locally on this device or uses Emby Server's HLS buffer."
 msgstr ""
 
 msgctxt "#30059"
-msgid "Maximum timeshift buffer size (MB)"
+msgid "Maximum local timeshift buffer size (MB)"
 msgstr ""
 
 msgctxt "#30060"
-msgid "Maximum disk space used per active Live TV stream for timeshifting"
+msgid "Maximum disk space used per active Live TV stream when using Local Disk Buffer"
+msgstr ""
+
+msgctxt "#30061"
+msgid "Off"
+msgstr ""
+
+msgctxt "#30062"
+msgid "Local Disk Buffer (Fast zapping)"
+msgstr ""
+
+msgctxt "#30063"
+msgid "Emby Server Buffer (HLS)"
+msgstr ""
+
+msgctxt "#30064"
+msgid "Use InputStream Adaptive for Server Buffer HLS"
+msgstr ""
+
+msgctxt "#30065"
+msgid "Uses inputstream.adaptive when installed for smoother HLS seeking, automatically falling back to Kodi's built-in HLS player if missing."
 msgstr ""
 
 msgctxt "#30070"
@@ -189,4 +209,136 @@ msgstr ""
 
 msgctxt "#30074"
 msgid "Missing Emby Server URL or username"
+msgstr ""
+
+msgctxt "#30075"
+msgid "InputStream Adaptive is not installed; using Kodi's built-in HLS player"
+msgstr ""
+
+msgctxt "#30080"
+msgid "Record all episodes"
+msgstr ""
+
+msgctxt "#30081"
+msgid "Record only new episodes"
+msgstr ""
+
+msgctxt "#30082"
+msgid "Keep all episodes"
+msgstr ""
+
+msgctxt "#30083"
+msgid "One-time (EPG)"
+msgstr ""
+
+msgctxt "#30084"
+msgid "One-time (Manual)"
+msgstr ""
+
+msgctxt "#30085"
+msgid "Series recording (EPG)"
+msgstr ""
+
+msgctxt "#30086"
+msgid "Series recording (Manual)"
+msgstr ""
+
+msgctxt "#30090"
+msgid "Transcoding (Optional)"
+msgstr ""
+
+msgctxt "#30091"
+msgid "Enable Emby server-side transcoding"
+msgstr ""
+
+msgctxt "#30092"
+msgid "Ask Emby Server to transcode Live TV and recordings to reduce bandwidth or improve compatibility"
+msgstr ""
+
+msgctxt "#30093"
+msgid "Target video codec"
+msgstr ""
+
+msgctxt "#30094"
+msgid "Video codec used when server-side transcoding is enabled"
+msgstr ""
+
+msgctxt "#30095"
+msgid "H.264"
+msgstr ""
+
+msgctxt "#30096"
+msgid "HEVC (H.265)"
+msgstr ""
+
+msgctxt "#30097"
+msgid "Target audio codec"
+msgstr ""
+
+msgctxt "#30098"
+msgid "Audio codec used when server-side transcoding is enabled"
+msgstr ""
+
+msgctxt "#30099"
+msgid "AAC"
+msgstr ""
+
+msgctxt "#30100"
+msgid "AC3"
+msgstr ""
+
+msgctxt "#30101"
+msgid "Direct Audio Copy"
+msgstr ""
+
+msgctxt "#30102"
+msgid "Maximum bitrate (Mbps)"
+msgstr ""
+
+msgctxt "#30103"
+msgid "Target video bitrate limit in Mbps when transcoding is enabled"
+msgstr ""
+
+msgctxt "#30104"
+msgid "Maximum resolution"
+msgstr ""
+
+msgctxt "#30105"
+msgid "Cap vertical video resolution when transcoding is enabled"
+msgstr ""
+
+msgctxt "#30106"
+msgid "Original"
+msgstr ""
+
+msgctxt "#30107"
+msgid "1080p"
+msgstr ""
+
+msgctxt "#30108"
+msgid "720p"
+msgstr ""
+
+msgctxt "#30109"
+msgid "480p"
+msgstr ""
+
+msgctxt "#30110"
+msgid "DVR"
+msgstr ""
+
+msgctxt "#30111"
+msgid "DVR recordings and timer synchronization settings"
+msgstr ""
+
+msgctxt "#30112"
+msgid "Synchronization"
+msgstr ""
+
+msgctxt "#30113"
+msgid "DVR sync interval (seconds)"
+msgstr ""
+
+msgctxt "#30114"
+msgid "How often to poll Emby Server for updated recordings and scheduled timers"
 msgstr ""

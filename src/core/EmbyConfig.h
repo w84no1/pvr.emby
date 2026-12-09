@@ -11,13 +11,19 @@ enum class StreamMode {
   DirectUrlOrHls = 1
 };
 
+enum class TimeshiftMode {
+  Off = 0,
+  LocalDisk = 1,
+  ServerBuffer = 2
+};
+
 struct EmbyConfig {
   std::string serverUrl;
   std::string username;
   std::string password;
   std::string deviceId = "kodi-pvr-emby-default";
   std::string deviceName = "Kodi";
-  std::string clientVersion = "21.0.1";
+  std::string clientVersion = "0.2.0";
 
   bool verifySsl = true;
   int connectTimeoutSec = 15;
@@ -31,8 +37,17 @@ struct EmbyConfig {
   int epgChunkHours = 24;
 
   StreamMode streamMode = StreamMode::DirectManaged;
-  bool timeshiftEnabled = true;
+  TimeshiftMode timeshiftMode = TimeshiftMode::LocalDisk;
   int timeshiftMaxMb = 1024;
+  bool serverBufferUseInputstreamAdaptive = true;
+
+  bool transcodingEnabled = false;
+  std::string transcodeVideoCodec = "h264";
+  std::string transcodeAudioCodec = "aac";
+  int transcodeMaxBitrateMbps = 8;
+  int transcodeMaxHeight = 0;
+
+  int dvrRefreshIntervalSec = 60;
 };
 
 inline bool StartsWithCaseInsensitive(const std::string& value, const std::string& prefix) {

@@ -18,6 +18,7 @@ option(BUILD_TESTING "Build standalone core unit tests" OFF)
 
 set(EMBY_CORE_SOURCES
   src/core/ChannelManager.cpp
+  src/core/DvrManager.cpp
   src/core/EmbyApiClient.cpp
   src/core/EmbyAuth.cpp
   src/core/GenreMapper.cpp
@@ -28,6 +29,7 @@ set(EMBY_CORE_SOURCES
 
 set(EMBY_CORE_HEADERS
   src/core/ChannelManager.h
+  src/core/DvrManager.h
   src/core/EmbyApiClient.h
   src/core/EmbyAuth.h
   src/core/EmbyConfig.h
@@ -71,7 +73,7 @@ if(BUILD_KODI_ADDON)
     ${CMAKE_CURRENT_SOURCE_DIR}/lib
   )
 
-  set(EMBY_ADDON_VERSION "0.1.0")
+  set(EMBY_ADDON_VERSION "0.2.0")
   if(EXISTS "${KODI_INCLUDE_DIR}/versions.h")
     file(STRINGS "${KODI_INCLUDE_DIR}/versions.h" _pvr_ver_line
       REGEX "#define ADDON_INSTANCE_VERSION_PVR[ \t]+\"")
@@ -97,6 +99,7 @@ if(BUILD_KODI_ADDON)
     src/kodi/KodiHttpClient.cpp
     src/kodi/KodiLogger.cpp
     src/kodi/LiveStreamSession.cpp
+    src/kodi/RecordedStreamSession.cpp
   )
 
   set(EMBY_HEADERS
@@ -105,6 +108,7 @@ if(BUILD_KODI_ADDON)
     src/kodi/KodiHttpClient.h
     src/kodi/KodiLogger.h
     src/kodi/LiveStreamSession.h
+    src/kodi/RecordedStreamSession.h
   )
 
   build_addon(pvr.emby EMBY DEPLIBS)
