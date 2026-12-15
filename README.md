@@ -10,7 +10,7 @@ From an empty directory to a working Live TV PVR add-on with pause/rewind/fast-f
 
 Because it has been working reliably as my daily driver for Live TV through Kodi (on both Windows and NVIDIA SHIELD Android TV), I decided to make the repository public in case someone else in the community finds it useful.
 
-## Download & Install (`v0.2.0-beta`)
+## Download & Install (`v0.2.1-beta`)
 
 Prebuilt `.zip` packages are published on the [**Releases page**](https://github.com/w84no1/pvr.emby/releases).
 

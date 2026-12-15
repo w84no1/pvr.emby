@@ -73,7 +73,7 @@ if(BUILD_KODI_ADDON)
     ${CMAKE_CURRENT_SOURCE_DIR}/lib
   )
 
-  set(EMBY_ADDON_VERSION "0.2.0")
+  set(EMBY_ADDON_VERSION "0.2.1")
   if(EXISTS "${KODI_INCLUDE_DIR}/versions.h")
     file(STRINGS "${KODI_INCLUDE_DIR}/versions.h" _pvr_ver_line
       REGEX "#define ADDON_INSTANCE_VERSION_PVR[ \t]+\"")

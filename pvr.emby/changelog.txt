@@ -1,3 +1,8 @@
+v0.2.1-beta
+- Fix Emby 4.8-4.10 channel groups (`TagItems` parsing alongside legacy `Tags`)
+- Fix recording OSD progress bar & total duration (`GetStreamTimes` for completed and in-progress recordings)
+- Increase recording stream read chunk size to 64 KB for smoother playback and seeking
+
 v0.2.0-beta
 - Add full Emby DVR Recordings support (listing, folders, delete, watched status, resume position, file size)
 - Play in-progress recordings from the beginning with live growing-file tailing

@@ -61,7 +61,9 @@ bool RecordedStreamSession::Open(const EmbyPlaybackInfo& info,
                                  const std::map<std::string, std::string>& authHeaders,
                                  int timeoutSeconds,
                                  bool verifySsl,
-                                 int64_t knownSizeBytes) {
+                                 int64_t knownSizeBytes,
+                                 int durationSec,
+                                 std::time_t recordingStartTime) {
   Close();
 
   if (info.streamUrl.empty()) {
@@ -77,6 +79,8 @@ bool RecordedStreamSession::Open(const EmbyPlaybackInfo& info,
     m_verifySsl = verifySsl;
     m_readPos = 0;
     m_knownLength = std::max<int64_t>(knownSizeBytes, info.fileSizeBytes);
+    m_durationSec = std::max(durationSec, info.durationSec);
+    m_recordingStartTime = recordingStartTime;
     m_stop.store(false);
     m_paused.store(false);
     m_isInProgress.store(info.isInProgressRecording);
@@ -145,6 +149,12 @@ int RecordedStreamSession::Read(unsigned char* buffer, unsigned int size) {
           m_knownLength = updated->sizeInBytes;
           noGrowthStart = std::chrono::steady_clock::now();
         }
+        if (updated->durationSec > 0) {
+          m_durationSec = updated->durationSec;
+        }
+        if (updated->startTime > 0 && m_recordingStartTime <= 0) {
+          m_recordingStartTime = updated->startTime;
+        }
       }
     }
 
@@ -208,6 +218,12 @@ int64_t RecordedStreamSession::Seek(int64_t position, int whence) {
       if (updated->sizeInBytes > m_knownLength) {
         m_knownLength = updated->sizeInBytes;
       }
+      if (updated->durationSec > 0) {
+        m_durationSec = updated->durationSec;
+      }
+      if (updated->startTime > 0 && m_recordingStartTime <= 0) {
+        m_recordingStartTime = updated->startTime;
+      }
     }
     curLen = std::max<int64_t>(m_knownLength, m_readPos);
   }
@@ -234,6 +250,30 @@ int64_t RecordedStreamSession::Seek(int64_t position, int whence) {
 int64_t RecordedStreamSession::Length() const {
   std::lock_guard<std::mutex> lock(m_mutex);
   return std::max<int64_t>(m_knownLength, m_readPos);
+}
+
+bool RecordedStreamSession::GetStreamTimes(StreamTimes& outTimes) const {
+  std::lock_guard<std::mutex> lock(m_mutex);
+  if (!m_open) {
+    return false;
+  }
+
+  int64_t durationSec = m_durationSec;
+  if (m_isInProgress.load() && m_recordingStartTime > 0) {
+    const int64_t elapsed = static_cast<int64_t>(std::time(nullptr) - m_recordingStartTime);
+    if (elapsed > 0) {
+      durationSec = elapsed;
+    }
+  }
+  if (durationSec <= 0) {
+    return false;
+  }
+
+  outTimes.startTime = 0;
+  outTimes.ptsStart = 0;
+  outTimes.ptsBegin = 0;
+  outTimes.ptsEnd = durationSec * 1000000LL;
+  return true;
 }
 
 void RecordedStreamSession::SetPaused(bool paused) {

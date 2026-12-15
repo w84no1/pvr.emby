@@ -48,8 +48,8 @@ KODI_SOURCES = (
 ALL_SOURCES = CORE_SOURCES + KODI_SOURCES
 
 DEFAULT_VERSIONS = {
-    "omega": "0.2.0",
-    "piers": "0.2.0",
+    "omega": "0.2.1",
+    "piers": "0.2.1",
 }
 
 KODI_LABELS = {
@@ -489,7 +489,7 @@ def main() -> int:
     parser.add_argument("--kodi-include", required=True, type=Path)
     parser.add_argument("--output-dir", default=Path("build"), type=Path)
     parser.add_argument("--version", default=None)
-    parser.add_argument("--release-label", default="0.2.0-beta")
+    parser.add_argument("--release-label", default="0.2.1-beta")
     parser.add_argument("--ndk", default=None)
     parser.add_argument("--mingw-bin", default=None)
     parser.add_argument("--cxx", default=None)

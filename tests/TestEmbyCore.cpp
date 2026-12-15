@@ -225,6 +225,8 @@ TEST_CASE("ChannelManager fetches paginated channels and builds Favorites + Tag 
           ""};
     }
     if (req.url.find("/LiveTv/Channels") != std::string::npos) {
+      REQUIRE(req.url.find("Fields=Tags,TagItems,ChannelInfo") != std::string::npos ||
+              req.url.find("Fields=Tags%2CTagItems%2CChannelInfo") != std::string::npos);
       return HttpResponse{200, R"({
         "TotalRecordCount": 3,
         "Items": [
@@ -234,6 +236,7 @@ TEST_CASE("ChannelManager fetches paginated channels and builds Favorites + Tag 
             "ChannelNumber": "205",
             "ChannelType": "TV",
             "Tags": ["Sports", "HD"],
+            "TagItems": [{"Name": "DIRECTV: Sports", "Id": 11817740}, {"Name": "HD", "Id": 100}],
             "ImageTags": {"Primary": "img2"},
             "UserData": {"IsFavorite": true}
           },
@@ -242,7 +245,7 @@ TEST_CASE("ChannelManager fetches paginated channels and builds Favorites + Tag 
             "Name": "WABC DT1",
             "ChannelNumber": "7.1",
             "ChannelType": "TV",
-            "Tags": ["News", "HD"],
+            "TagItems": [{"Name": "US Local", "Id": 11817750}, {"Name": "HD", "Id": 100}],
             "PrimaryImageTag": "img1",
             "UserData": {"IsFavorite": false}
           },
@@ -280,14 +283,18 @@ TEST_CASE("ChannelManager fetches paginated channels and builds Favorites + Tag 
   REQUIRE_EQ(radio[0].name, "Jazz FM");
 
   const auto tvGroups = mgr.GetChannelGroups(false);
-  REQUIRE_EQ(tvGroups.size(), 4u); // Favorites, HD, News, Sports
+  REQUIRE_EQ(tvGroups.size(), 5u); // Favorites, DIRECTV: Sports, HD, Sports, US Local
   REQUIRE_EQ(tvGroups[0].name, "Favorites");
-  REQUIRE_EQ(tvGroups[1].name, "HD");
-  REQUIRE_EQ(tvGroups[2].name, "News");
+  REQUIRE_EQ(tvGroups[1].name, "DIRECTV: Sports");
+  REQUIRE_EQ(tvGroups[2].name, "HD");
   REQUIRE_EQ(tvGroups[3].name, "Sports");
+  REQUIRE_EQ(tvGroups[4].name, "US Local");
 
   const auto hdMembers = mgr.GetChannelGroupMembers("HD", false);
   REQUIRE_EQ(hdMembers.size(), 2u);
+  const auto usLocalMembers = mgr.GetChannelGroupMembers("US Local", false);
+  REQUIRE_EQ(usLocalMembers.size(), 1u);
+  REQUIRE_EQ(usLocalMembers[0].embyId, "ch-1");
 }
 
 TEST_CASE("EmbyApiClient GetPrograms chunks requests and parses EPG metadata") {
@@ -720,6 +727,7 @@ TEST_CASE("EmbyApiClient recordings, in-progress StartTimeTicks=0, and DvrManage
         "MediaSources": [{
           "Id": "rec-1",
           "Size": 209715200,
+          "RunTimeTicks": 36000000000,
           "Container": "ts",
           "DirectStreamUrl": "/Videos/rec-1/stream.ts?Static=true&MediaSourceId=rec-1"
         }]
@@ -811,6 +819,7 @@ TEST_CASE("EmbyApiClient recordings, in-progress StartTimeTicks=0, and DvrManage
   REQUIRE(pb.has_value());
   REQUIRE(pb->isInProgressRecording);
   REQUIRE_EQ(pb->fileSizeBytes, 209715200LL);
+  REQUIRE_EQ(pb->durationSec, 3600);
   REQUIRE(!recPlaybackBody.empty());
   const auto pbReqJson = nlohmann::json::parse(recPlaybackBody);
   REQUIRE_EQ(pbReqJson["StartTimeTicks"].get<int64_t>(), 0LL);

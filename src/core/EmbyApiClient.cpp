@@ -358,7 +358,7 @@ bool EmbyApiClient::GetChannels(bool includeRadio,
   while (true) {
     const std::string path =
         "/LiveTv/Channels?UserId=" + UrlEncode(session->userId) +
-        "&EnableImages=true&EnableUserData=true&Fields=Tags,ChannelInfo"
+        "&EnableImages=true&EnableUserData=true&Fields=Tags,TagItems,ChannelInfo"
         "&AddCurrentProgram=false&StartIndex=" +
         std::to_string(startIndex) + "&Limit=" + std::to_string(kPageSize);
 
@@ -428,14 +428,26 @@ bool EmbyApiClient::GetChannels(bool includeRadio,
           ch.isFavorite = JsonBoolOr(item["UserData"], "IsFavorite", false);
         }
 
+        std::unordered_set<std::string> seenTags;
+        auto addTag = [&](const nlohmann::json& entry) {
+          std::string tagStr;
+          if (entry.is_string()) {
+            tagStr = entry.get<std::string>();
+          } else if (entry.is_object()) {
+            tagStr = JsonStringOr(entry, "Name");
+          }
+          if (!tagStr.empty() && seenTags.insert(tagStr).second) {
+            ch.tags.push_back(std::move(tagStr));
+          }
+        };
         if (item.contains("Tags") && item["Tags"].is_array()) {
           for (const auto& t : item["Tags"]) {
-            if (t.is_string()) {
-              const std::string tagStr = t.get<std::string>();
-              if (!tagStr.empty()) {
-                ch.tags.push_back(tagStr);
-              }
-            }
+            addTag(t);
+          }
+        }
+        if (item.contains("TagItems") && item["TagItems"].is_array()) {
+          for (const auto& t : item["TagItems"]) {
+            addTag(t);
           }
         }
 
@@ -713,6 +725,10 @@ std::optional<EmbyPlaybackInfo> EmbyApiClient::RequestPlaybackInfo(
     info.container = JsonStringOr(ms, "Container", "ts");
     info.isInProgressRecording = isInProgressRecording;
     info.fileSizeBytes = JsonInt64Or(ms, "Size", -1);
+    const int64_t rtTicks = JsonInt64Or(ms, "RunTimeTicks", 0);
+    if (rtTicks > 0) {
+      info.durationSec = static_cast<int>(rtTicks / 10000000LL);
+    }
 
     const std::string directUrl = JsonStringOr(ms, "DirectStreamUrl");
     std::string transcodingUrl = JsonStringOr(ms, "TranscodingUrl");

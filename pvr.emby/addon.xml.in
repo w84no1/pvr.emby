@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <addon
   id="pvr.emby"
-  version="0.2.0"
+  version="0.2.1"
   name="Emby PVR Client"
   provider-name="pvr.emby Contributors">
   <requires>@ADDON_DEPENDS@</requires>
@@ -14,10 +14,9 @@
     <license>GPL-2.0-or-later</license>
     <summary lang="en_GB">Kodi PVR client for Emby Server Live TV &amp; DVR</summary>
     <description lang="en_GB">Connects Kodi PVR to an Emby Server for Live TV channels, channel groups, EPG guide, DVR recordings (including in-progress playback from the beginning), one-shot and series timers, optional server-side transcoding, and local or server-side Live TV timeshift.</description>
-    <news>v0.2.0-beta
-- Full DVR Recordings support including playing in-progress recordings from the beginning
-- One-shot (EPG &amp; manual) and series recording timers with padding, duplicate filtering, and keep limits
-- Optional Emby server-side transcoding (H.264/HEVC, AAC/AC3/Copy, bitrate &amp; resolution cap)
-- Selectable Live TV pause mode: Local Disk Buffer or Emby Server Buffer (HLS with optional InputStream Adaptive)</news>
+    <news>v0.2.1-beta
+- Fix Emby 4.8-4.10 channel groups (parse TagItems alongside legacy Tags)
+- Fix recording OSD progress bar &amp; total duration (GetStreamTimes for completed and in-progress recordings)
+- Increase recording stream read chunk size to 64 KB for smoother playback and seeking</news>
   </extension>
 </addon>

@@ -163,7 +163,7 @@ void EmbyPVRClient::LoadConfig(const kodi::addon::IInstanceInfo& instance) {
 #ifdef PVR_EMBY_VERSION
   m_config.clientVersion = EMBY_STRINGIFY(PVR_EMBY_VERSION);
 #else
-  m_config.clientVersion = "0.2.0";
+  m_config.clientVersion = "0.2.1";
 #endif
   m_timeshiftDir =
       std::filesystem::u8path(kodi::addon::GetUserPath("timeshift_" + m_config.deviceId));
@@ -212,6 +212,8 @@ void EmbyPVRClient::ConnectionLoop() {
 
       const bool channelsLoaded = m_channels.Refresh(*m_api, m_config);
       if (channelsLoaded) {
+        m_logger.Info("Built " + std::to_string(m_channels.GetChannelGroupCount()) +
+                      " channel groups from Emby");
         ConnectionStateChange(
             connLabel, PVR_CONNECTION_STATE_CONNECTED,
             kodi::addon::GetLocalizedString(30071, "Connected to Emby Server"));
@@ -680,15 +682,29 @@ bool EmbyPVRClient::OpenRecordedStream(const kodi::addon::PVRRecording& recordin
 
   bool isInProgress = false;
   int64_t knownSize = recording.GetSizeInBytes();
+  int durationSec = recording.GetDuration();
+  std::time_t recStartTime = recording.GetRecordingTime();
   if (const auto fresh = m_api->GetRecording(recId, m_channels.GetIdMapper())) {
     isInProgress = fresh->isInProgress;
     if (fresh->sizeInBytes > knownSize) {
       knownSize = fresh->sizeInBytes;
     }
+    if (fresh->durationSec > 0) {
+      durationSec = fresh->durationSec;
+    }
+    if (fresh->startTime > 0) {
+      recStartTime = fresh->startTime;
+    }
   } else if (const auto cached = m_dvr.FindRecording(recId)) {
     isInProgress = cached->isInProgress;
     if (cached->sizeInBytes > knownSize) {
       knownSize = cached->sizeInBytes;
+    }
+    if (cached->durationSec > 0) {
+      durationSec = cached->durationSec;
+    }
+    if (cached->startTime > 0) {
+      recStartTime = cached->startTime;
     }
   }
 
@@ -696,9 +712,13 @@ bool EmbyPVRClient::OpenRecordedStream(const kodi::addon::PVRRecording& recordin
   if (!playbackInfo.has_value()) {
     return false;
   }
+  if (playbackInfo->durationSec > 0 && durationSec <= 0) {
+    durationSec = playbackInfo->durationSec;
+  }
 
   if (!m_recordedSession->Open(*playbackInfo, m_auth->BuildAuthHeaders(),
-                               m_config.connectTimeoutSec, m_config.verifySsl, knownSize)) {
+                               m_config.connectTimeoutSec, m_config.verifySsl, knownSize,
+                               durationSec, recStartTime)) {
     return false;
   }
 
@@ -1143,7 +1163,15 @@ bool EmbyPVRClient::IsRealTimeStream() {
 
 PVR_ERROR EmbyPVRClient::GetStreamTimes(kodi::addon::PVRStreamTimes& times) {
   if (m_recordedSession && m_recordedSession->IsOpen()) {
-    return PVR_ERROR_NOT_IMPLEMENTED;
+    RecordedStreamSession::StreamTimes st;
+    if (!m_recordedSession->GetStreamTimes(st)) {
+      return PVR_ERROR_NOT_IMPLEMENTED;
+    }
+    times.SetStartTime(st.startTime);
+    times.SetPTSStart(st.ptsStart);
+    times.SetPTSBegin(st.ptsBegin);
+    times.SetPTSEnd(st.ptsEnd);
+    return PVR_ERROR_NO_ERROR;
   }
   if (!m_liveSession) {
     return PVR_ERROR_NOT_IMPLEMENTED;
@@ -1160,6 +1188,10 @@ PVR_ERROR EmbyPVRClient::GetStreamTimes(kodi::addon::PVRStreamTimes& times) {
 }
 
 PVR_ERROR EmbyPVRClient::GetStreamReadChunkSize(int& chunksize) {
+  if (m_recordedSession && m_recordedSession->IsOpen()) {
+    chunksize = 65536;
+    return PVR_ERROR_NO_ERROR;
+  }
   if (m_liveSession && m_liveSession->IsTimeshiftActive()) {
     chunksize = 32768;
     return PVR_ERROR_NO_ERROR;

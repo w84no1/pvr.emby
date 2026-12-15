@@ -83,6 +83,7 @@ struct EmbyPlaybackInfo {
   bool isTranscoding = false;
   bool isInProgressRecording = false;
   int64_t fileSizeBytes = -1;
+  int durationSec = 0;
   std::string container;
 };
 
